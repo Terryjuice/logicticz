@@ -1,9 +1,27 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+usage() {
+  cat <<'USAGE'
+Usage: migrate_to_new_repo.sh <new_repo_url> [remote_name]
+
+Environment variables:
+  GITHUB_TOKEN   Optional. If set and <new_repo_url> is https://github.com/...,
+                 push uses x-access-token auth without modifying stored remote URL.
+
+Examples:
+  ./scripts/migrate_to_new_repo.sh https://github.com/you/new-repo.git origin
+  GITHUB_TOKEN=*** ./scripts/migrate_to_new_repo.sh https://github.com/you/new-repo.git
+USAGE
+}
+
+if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
+  usage
+  exit 0
+fi
+
 if [[ $# -lt 1 ]]; then
-  echo "Usage: $0 <new_repo_url> [remote_name]"
-  echo "Example: $0 git@github.com:you/new-repo.git origin"
+  usage
   exit 1
 fi
 
@@ -38,8 +56,22 @@ else
   git remote add "$REMOTE_NAME" "$NEW_REPO_URL"
 fi
 
+PUSH_URL="$NEW_REPO_URL"
+if [[ -n "${GITHUB_TOKEN:-}" && "$NEW_REPO_URL" =~ ^https://github\.com/ ]]; then
+  PUSH_URL="${NEW_REPO_URL/https:\/\/github.com/https:\/\/x-access-token:${GITHUB_TOKEN}@github.com}"
+  echo "🔐 Using GITHUB_TOKEN for authenticated push (remote URL remains unchanged)."
+fi
+
 echo "🚀 Pushing branch '$CURRENT_BRANCH' to '$REMOTE_NAME'"
-git push -u "$REMOTE_NAME" "$CURRENT_BRANCH"
+if ! git push -u "$PUSH_URL" "$CURRENT_BRANCH"; then
+  cat <<'ERR'
+❌ Push failed.
+Tip for fine-grained GitHub PAT:
+  - Repository access: include the target repository
+  - Permissions: Contents = Read and write
+ERR
+  exit 1
+fi
 
 echo "✅ Done. Remote list:"
 git remote -v

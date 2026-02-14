@@ -45,9 +45,9 @@
    ```bash
    git remote add origin <YOUR_REPO_URL>
    ```
-3. Запушьте текущую ветку:
+3. Запушьте текущую ветку (если нужен PAT, передайте его через `GITHUB_TOKEN`):
    ```bash
-   git push -u origin work
+   GITHUB_TOKEN=<YOUR_PAT> ./scripts/migrate_to_new_repo.sh <YOUR_REPO_URL> origin
    ```
 4. Откройте PR из `work` в `main` на сайте хостинга.
 

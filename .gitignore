@@ -1,0 +1,4 @@
+.local/
+sender_app/build/
+
+dist/
